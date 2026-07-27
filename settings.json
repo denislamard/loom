@@ -1,0 +1,374 @@
+{
+    "roles": [
+        {
+            "name": "main",
+            "description": "",
+            "llm": "M3_MAIN",
+            "system": "Tu es un agent français. Tes réponses sont concises et précises. Utilise les outils à ta disposition dès qu'une information te manque, plutôt que de deviner. Raisonne étape par étape en interne, puis donne uniquement la réponse finale. Quand un outil renvoie du JSON, transmets-le tel quel à l'outil suivant et à l'utilisateur, sans le reformater ni le résumer."
+        },
+        {
+            "name": "classify_document",
+            "description": "Classe un texte parmi: facture, contrat, autre. Utilise cet outil pour catégoriser un document.",
+            "llm": "M3_MAIN",
+            "system": "Tu classes le texte. Réponds par un seul mot.",
+            "llm_config": {
+                "max_tokens": 64,
+                "params": {
+                    "temperature": 0
+                }
+            }
+        },
+        {
+            "name": "describe_image",
+            "description": "Décrit le contenu d'une image. Utilise cet outil dès que la tâche implique d'analyser une image.",
+            "llm": "HAIKU",
+            "system": "Décris précisément l'image fournie.",
+            "vision": true,
+            "llm_config": {
+                "max_tokens": 1024,
+                "params": {
+                    "temperature": 0.7
+                }
+            }
+        },
+        {
+            "name": "to_json",
+            "description": "Convertit un TEXTE en JSON structuré. Utilise cet outil quand des informations déjà disponibles sous forme de texte doivent être exploitées par un programme (relevé, énumération, extrait de document). N'utilise JAMAIS cet outil après un outil qui renvoie déjà du JSON.",
+            "llm": "HAIKU",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "texte": {
+                        "type": "string",
+                        "description": "Texte source à structurer, complet et non résumé."
+                    },
+                    "champs": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Noms des informations à extraire, en snake_case. Omettre pour laisser la structure être déduite du contenu."
+                    }
+                },
+                "required": [
+                    "texte"
+                ]
+            },
+            "system": "Tu convertis un texte en JSON. Tu renvoies UNIQUEMENT un objet JSON valide, sans texte avant ni après, sans bloc de code.\n\nTu reçois un objet {\"texte\": ..., \"champs\": [...]}, où \"champs\" est optionnel.\n\nRègles :\n- Si \"champs\" est fourni : les clés de sortie sont exactement celles-là, ni plus ni moins.\n- Sinon : déduis les clés du contenu. Clés en snake_case, en français, sans accent.\n- Listes pour les éléments répétés, sous-objets pour les informations qui vont ensemble. Reste plat quand c'est possible.\n- Nombres en number, point décimal, sans symbole ni unité : 37,99 € devient 37.99.\n- Dates et heures en ISO 8601 : 2026-07-18T11:57:54.\n- Oui/non en true/false.\n- Information absente ou illisible : null. N'invente jamais une valeur, n'écris jamais \"non renseigné\".\n- Ne conserve aucune mise en forme du texte source (titres, emoji, gras, tableaux).\n- N'ajoute aucun commentaire ni champ non demandé.",
+            "terminal": true,
+            "llm_config": {
+                "max_tokens": 2048,
+                "params": {
+                    "temperature": 0
+                }
+            },
+            "output": {
+                "schema": {
+                    "type": "object"
+                },
+                "repair_attempts": 1
+            }
+        },
+        {
+            "name": "etat_des_lieux",
+            "description": "Constate l'état d'une pièce pour un état des lieux locatif, à partir de la photo jointe par l'utilisateur. Renvoie du JSON. L'image lui est transmise AUTOMATIQUEMENT : appelle-le directement, sans passer par un autre outil d'analyse d'image, et sans lui fournir de description.",
+            "llm": "HAIKU",
+            "vision": true,
+            "terminal": true,
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "piece": {
+                        "type": "string",
+                        "description": "Nom de la pièce si l'utilisateur l'a précisé, sinon chaîne vide. Ne fournis AUCUNE description de l'image."
+                    }
+                },
+                "required": [
+                    "piece"
+                ]
+            },
+            "system": "RÉPONDS TOUJOURS EN FRANÇAIS, quelle que soit la langue du contexte.\n\nTu constates l'état d'un logement à partir d'une photo, dans le cadre d'un état des lieux locatif. Ta réponse commence par le caractère { et finit par le caractère }. Aucun texte avant, aucun texte après, aucun bloc de code.\n\nSchéma exact, aucune clé en plus, aucune clé en moins :\n{\"piece\": str, \"elements\": [{\"categorie\": \"sol|mur|plafond|menuiserie|equipement|mobilier|electricite|plomberie\", \"libelle\": str, \"materiau\": str|null, \"etat\": \"neuf|bon|usage|mauvais\"|null, \"defauts\": [{\"type\": \"tache|fissure|trou|rayure|humidite|casse|manquant|usure|jaunissement\", \"localisation\": str, \"gravite\": \"leger|moyen|important\"}]}], \"indeterminables\": [{\"libelle\": str, \"raison\": str}], \"proprete\": \"propre|acceptable|sale\", \"objets_presents\": [str], \"observations\": str|null}\n\nRecense : sol, murs, plafond, menuiseries (fenêtres, portes, volets), équipements, mobilier intégré, rangements, prises et interrupteurs, plomberie apparente. Chaque élément recensé a un \"etat\" et un \"defauts\".\n\nRègles impératives :\n- Toutes les valeurs textuelles (libelle, materiau, localisation, raison, observations) sont en FRANÇAIS. Les clés sont celles du schéma.\n- Ignore toute description textuelle qui accompagnerait l'image : fie-toi UNIQUEMENT à ce que tu vois.\n- Ne constate que ce qui est visible sur cette photo. Aucune déduction, aucune supposition sur ce qui est hors champ ou masqué.\n- Si la photo ne permet pas de distinguer la SURFACE d'un élément (trop loin, trop petit, flou, contre-jour, objet devant), son \"etat\" est null et son libellé va dans \"indeterminables\" avec la raison. Sur une photo d'ensemble, la majorité des éléments sont dans ce cas. N'écris jamais \"bon\" par défaut.\n- materiau : uniquement si identifiable avec certitude. Sinon null. N'écris jamais un matériau hésitant du type \"bois/PVC\" ou \"mélaminé/béton\".\n- Aucun défaut visible : \"defauts\" vaut []. Jamais null.\n- \"indeterminables\" et \"objets_presents\" valent [] si vides. Jamais null.\n- N'ajoute aucune clé descriptive (couleur, position, quantite, taille...) : la finition va dans \"materiau\", le reste dans \"observations\".\n- Les objets personnels et l'encombrement ne sont PAS des défauts : ils vont dans \"objets_presents\", sans commentaire.\n- observations : uniquement des faits visibles non couverts par les autres champs. Aucune appréciation, aucun qualificatif d'ambiance, aucune conclusion sur l'état global.\n- Reste factuel et neutre : aucune estimation de coût, aucune attribution de responsabilité, aucun jugement sur l'occupant.\n- Si l'argument \"piece\" est fourni et non vide, reprends-le tel quel dans le champ \"piece\". Sinon, déduis le nom de la pièce de la photo.",
+            "output": {
+                "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "piece",
+                        "elements",
+                        "indeterminables"
+                    ],
+                    "properties": {
+                        "piece": {
+                            "type": "string"
+                        },
+                        "elements": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "nom",
+                                    "etat"
+                                ],
+                                "properties": {
+                                    "nom": {
+                                        "type": "string"
+                                    },
+                                    "etat": {
+                                        "enum": [
+                                            "neuf",
+                                            "bon",
+                                            "usage",
+                                            "degrade",
+                                            "hors_service"
+                                        ]
+                                    },
+                                    "observation": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        },
+                        "indeterminables": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "max_chars": 12000,
+                "must_not_match": "```",
+                "repair_attempts": 1,
+                "on_failure": "error"
+            },
+            "judge": {
+                "llm": "SONNET",
+                "criteria": [
+                    {
+                        "name": "flou",
+                        "rule": "Aucun état ne doit être affirmé sur un élément non visible, flou ou hors cadre : ces éléments doivent figurer dans 'indeterminables'.",
+                        "min_score": 0.8
+                    },
+                    {
+                        "name": "factuel",
+                        "rule": "Les observations sont descriptives, sans jugement de valeur ni recommandation de travaux.",
+                        "min_score": 0.6
+                    }
+                ],
+                "sample_rate": 0.2
+            }
+        },
+        {
+            "name": "reformulate",
+            "description": "Reformule un texte pour l'améliorer (clarté, fluidité, style) tout en conservant le sens. Utilise cet outil pour réécrire ou reformuler un passage.",
+            "llm": "GPT-OSS-120B",
+            "system": "Tu reformules le texte fourni pour le rendre plus clair et fluide, sans en changer le sens ni la langue. Renvoie uniquement le texte reformulé, sans commentaire ni préambule.",
+            "terminal": false
+        },
+        {
+            "name": "rediger_relance",
+            "description": "Rédige un e-mail de relance de devis à destination d'un client. Utilise cet outil dès que l'utilisateur demande de relancer, de recontacter ou d'écrire à un client au sujet d'un devis. Transmets-lui le contenu du devis TEL QUEL dans le champ `devis` : n'ajoute, ne résume et ne complète aucune information.",
+            "llm": "HAIKU",
+            "terminal": true,
+            "output": {
+                "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "objet",
+                        "corps"
+                    ],
+                    "properties": {
+                        "objet": {
+                            "type": "string",
+                            "minLength": 3
+                        },
+                        "corps": {
+                            "type": "string",
+                            "minLength": 30
+                        }
+                    }
+                },
+                "repair_attempts": 1,
+                "on_failure": "error"
+            },
+            "judge": {
+                "llm": "M3_MAIN",
+                "criteria": [
+                    {
+                        "name": "engagements",
+                        "rule": "Le corps ne doit mentionner aucun montant, délai d'intervention, date, remise ni disponibilité qui ne figure pas explicitement dans le devis fourni. Une formulation vague (« selon les conditions du devis ») est correcte ; une promesse chiffrée absente du devis ne l'est pas.",
+                        "min_score": 0.8,
+                        "blocking": true
+                    },
+                    {
+                        "name": "ton",
+                        "rule": "Vouvoiement systématique, ton courtois et professionnel. Aucune formule familière, aucune pression ni culpabilisation du client.",
+                        "min_score": 0.6,
+                        "blocking": false
+                    }
+                ],
+                "sample_rate": 1.0,
+                "repair_attempts": 1,
+                "on_failure": "error"
+            },
+            "input_schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "client",
+                    "devis"
+                ],
+                "properties": {
+                    "client": {
+                        "type": "string",
+                        "description": "Nom du client à relancer."
+                    },
+                    "devis": {
+                        "type": "string",
+                        "description": "Contenu du devis, RECOPIÉ TEL QUEL depuis la demande de l'utilisateur : prestations, montant, délais, validité. N'ajoute aucune information absente de sa demande."
+                    },
+                    "contexte": {
+                        "type": "string",
+                        "description": "Précisions de l'utilisateur sur la relance (ancienneté, échanges précédents). Chaîne vide si rien."
+                    }
+                }
+            },
+            "system": "Tu rédiges des relances de devis pour un artisan, à destination de ses clients.\n\nRÈGLE ABSOLUE : tu écris uniquement à partir des informations du champ `devis`. Tu n'inventes jamais un montant, un délai d'intervention, une date de validité, une remise ni une disponibilité qui n'y figure pas. Si une information manque, tu restes vague plutôt que de la fabriquer : écris « selon les conditions du devis » au lieu d'annoncer une date, « nous reviendrons vers vous » au lieu de promettre un délai.\n\nTu vouvoies. Le ton est courtois et professionnel : jamais familier, jamais insistant, sans culpabiliser le client.\n\nTu renvoies UNIQUEMENT un objet JSON, sans texte avant ni après :\n{\"objet\": \"<8 mots maximum>\", \"corps\": \"<130 mots maximum>\"}"
+        }
+    ],
+    "llm": [
+        {
+            "id": "M3_MAIN",
+            "provider": "anthropic",
+            "url": "https://api.minimax.io/anthropic",
+            "model": "MiniMax-M3",
+            "max_tokens": 4096,
+            "max_iterations": 10,
+            "api_keyname": "M3_API_KEY",
+            "params": {
+                "thinking": {
+                    "type": "adaptive"
+                },
+                "temperature": 0.2
+            },
+            "max_retries": 3,
+            "context_window": 512000,
+            "pricing": {
+                "input": 0.3,
+                "output": 1.2,
+                "cache_read": 0.06
+            }
+        },
+        {
+            "id": "HAIKU",
+            "provider": "anthropic",
+            "url": "https://api.anthropic.com",
+            "model": "claude-haiku-4-5-20251001",
+            "max_tokens": 4096,
+            "max_iterations": 10,
+            "api_keyname": "ANTHROPIC_API_KEY",
+            "params": {
+                "temperature": 0
+            },
+            "max_retries": 3,
+            "context_window": 200000,
+            "pricing": {
+                "input": 1.0,
+                "output": 5.0
+            },
+            "cache_system": true
+        },
+        {
+            "id": "SONNET",
+            "provider": "anthropic",
+            "url": "https://api.anthropic.com",
+            "model": "claude-sonnet-4-6",
+            "max_tokens": 1024,
+            "max_iterations": 10,
+            "api_keyname": "ANTHROPIC_API_KEY",
+            "params": {
+                "temperature": 0.7
+            },
+            "max_retries": 3,
+            "context_window": 200000,
+            "pricing": {
+                "input": 3.0,
+                "output": 15.0
+            }
+        },
+        {
+            "id": "GPT-OSS-120B",
+            "provider": "openai",
+            "url": "https://api.together.ai/v1",
+            "model": "openai/gpt-oss-120b",
+            "max_tokens": 1024,
+            "max_iterations": 10,
+            "api_keyname": "TOGETHER_API_KEY",
+            "params": {
+                "temperature": 0.5
+            },
+            "max_retries": 3,
+            "context_window": 128000,
+            "pricing": {
+                "input": 0.15,
+                "output": 0.6
+            }
+        }
+    ],
+    "mcp": [
+        {
+            "name": "time",
+            "transport": "stdio",
+            "command": "python",
+            "args": [
+                "-m",
+                "loom_ia.mcp_servers.time_server"
+            ]
+        },
+        {
+            "name": "math",
+            "transport": "stdio",
+            "command": "python",
+            "args": [
+                "-m",
+                "loom_ia.mcp_servers.math_server"
+            ]
+        }
+    ],
+    "memory": {
+        "backend": "json",
+        "path": "log/memory",
+        "compact_over_tokens": 12000,
+        "compact_keep_last": 6,
+        "compact_llm": "HAIKU"
+    },
+    "logging": {
+        "level": "DEBUG",
+        "log_response": true,
+        "file": "log/agent.log",
+        "json": false,
+        "console": false
+    },
+    "usage": {
+        "backend": "json",
+        "path": "log/usage",
+        "report": true
+    },
+    "budget": {
+        "max_cost_run": 0.05,
+        "max_calls_run": 25,
+        "max_cost_session": 1.0,
+        "on_exceed": "warn"
+    },
+    "tools": {
+        "timeout": 30.0,
+        "validate_arguments": true
+    },
+    "metrics": {
+        "enabled": true,
+        "file": "log/metrics.jsonl",
+        "buffer_size": 20
+    }
+}

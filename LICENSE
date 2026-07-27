@@ -1,0 +1,33 @@
+                    GNU AFFERO GENERAL PUBLIC LICENSE
+                       Version 3, 19 November 2007
+
+  loom-ia — harness d'orchestration d'agents IA.
+  Copyright (C) 2026 App-Novative
+
+  This program is free software: you can redistribute it and/or modify it
+  under the terms of the GNU Affero General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or (at your
+  option) any later version.
+
+  This program is distributed in the hope that it will be useful, but WITHOUT
+  ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+  FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License
+  for more details.
+
+  You should have received a copy of the GNU Affero General Public License
+  along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+═══════════════════════════════════════════════════════════════════════════
+
+  IMPORTANT — ce fichier doit contenir le TEXTE INTÉGRAL de l'AGPL-3.0.
+
+  Le bloc ci-dessus n'est que la notice d'application. Remplacez CE fichier
+  par le texte officiel complet (~660 lignes), récupéré verbatim depuis :
+
+      https://www.gnu.org/licenses/agpl-3.0.txt
+
+  En conservant la notice « loom-ia … App-Novative » ci-dessus au-dessus du
+  texte, ou en la déplaçant dans le README. Ne modifiez jamais le corps de la
+  licence : toute altération lui fait perdre sa valeur juridique.
+
+      curl -o LICENSE https://www.gnu.org/licenses/agpl-3.0.txt

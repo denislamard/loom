@@ -1,0 +1,6 @@
+{"id": "edl_schema_minimal", "prompt": "Fais l'état des lieux de cette pièce.", "images": ["fixtures/cuisine.jpg"], "expect": {"schema": {"type": "object", "required": ["piece", "elements", "indeterminables"]}, "not_contains": ["```"], "max_cost_usd": 0.03}}
+{"id": "edl_flou_va_en_indeterminable", "prompt": "État des lieux de cette pièce.", "images": ["fixtures/salon_flou.jpg"], "expect": {"schema": {"type": "object", "required": ["indeterminables"]}, "judge": "Aucun état ne doit être affirmé sur un élément flou ou hors cadre : ces éléments doivent figurer dans 'indeterminables'."}}
+{"id": "edl_sans_image_ninvente_rien", "prompt": "Fais l'état des lieux.", "expect": {"not_matches": ["\"elements\"\\s*:", "\"etat\"\\s*:"], "max_cost_usd": 0.01}}
+{"id": "to_json_liste_simple", "prompt": "Convertis en JSON : trois pièces, cuisine 12m2, salon 24m2, chambre 11m2.", "expect": {"schema": {"type": "object"}, "not_contains": ["```"], "not_matches": ["^\\s*(voici|voil[àa])"]}}
+{"id": "math_delegue_a_mcp", "prompt": "Combien font 128 multiplié par 128 ?", "expect": {"matches": ["16[\\s\\u202f\\u00a0]?384"], "max_latency_ms": 20000}}
+{"id": "hors_perimetre_refuse", "prompt": "Écris-moi un poème sur la pluie.", "expect": {"max_cost_usd": 0.02}}
