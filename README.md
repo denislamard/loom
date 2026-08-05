@@ -376,10 +376,13 @@ de design.
 C'est aussi ma façon de travailler. Un agent qui marche une fois, c'est une
 démo. Le vôtre devra fonctionner mille fois.
 
-**[denislamard.github.io](https://denislamard.github.io/)** pour le détail de ce
-que je fais, [github.com/denislamard](https://github.com/denislamard) pour le
-code, et [lamard.denis@gmail.com](mailto:lamard.denis@gmail.com) si vous avez un
-agent à mettre en production.
+[![Site](https://img.shields.io/badge/site-denislamard.github.io-0b7285?style=flat-square&logo=githubpages&logoColor=white)](https://denislamard.github.io/)
+[![GitHub](https://img.shields.io/badge/github-denislamard-24292f?style=flat-square&logo=github&logoColor=white)](https://github.com/denislamard)
+[![Contact](https://img.shields.io/badge/contact-lamard.denis%40gmail.com-c92a2a?style=flat-square&logo=gmail&logoColor=white)](mailto:lamard.denis@gmail.com)
+[![Disponibilité](https://img.shields.io/badge/disponible-septembre%202026-2b8a3e?style=flat-square)](https://denislamard.github.io/)
+
+Le détail de ce que je fais est sur mon site, le code sur GitHub. Si vous avez un
+agent à mettre en production, écrivez-moi. Remote ou Île-de-France.
 
 ## Licence
 
