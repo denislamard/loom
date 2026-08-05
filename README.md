@@ -366,14 +366,12 @@ systèmes agentiques, sous le nom App-Novative. Vingt ans de développement, don
 trois consacrés à concevoir et mettre en production des agents IA et des
 traitements automatisés par LLM.
 
-loom-ia n'est pas un projet de laboratoire. C'est le socle que j'ai extrait de
-mes propres mises en production, et il porte les cicatrices qui vont avec.
-`agent-pro`, un système de relance de devis pour artisans, tourne dessus depuis
-plus de huit mois sans avoir envoyé un seul e-mail en double. Story Tailor,
-VaultLyra et artisan-voice s'appuient sur les mêmes briques. La plupart des
-choix décrits plus haut, le budget qui coupe avant la facture, l'historique
-rendu portable entre fournisseurs, le juge qui mesure au lieu de bloquer,
-viennent de problèmes rencontrés en production et pas d'une intention de design.
+loom-ia n'est pas un projet de laboratoire. C'est le socle que j'utilise dans
+les projets que mes clients me confient, et il évolue au fil des missions. La
+plupart des choix décrits plus haut, le budget qui coupe avant la facture,
+l'historique rendu portable entre fournisseurs, le juge qui mesure au lieu de
+bloquer, viennent de problèmes rencontrés en production et pas d'une intention
+de design.
 
 C'est aussi ma façon de travailler. Un agent qui marche une fois, c'est une
 démo. Le vôtre devra fonctionner mille fois.
